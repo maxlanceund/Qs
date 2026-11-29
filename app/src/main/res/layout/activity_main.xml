@@ -28,7 +28,7 @@
         android:layout_gravity="center"
         android:text="选择文件夹"/>
 
-    <!-- 随机跳转按钮：文本符号⟳，无png资源，右下角，未加载视频默认隐藏 -->
+    <!-- 随机跳转按钮：文本符号⟳，右下角 -->
     <TextView
         android:id="@+id/btnShuffle"
         android:layout_width="48dp"

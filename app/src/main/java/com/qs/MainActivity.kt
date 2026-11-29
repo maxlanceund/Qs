@@ -101,15 +101,25 @@ class MainActivity : AppCompatActivity() {
         viewPager?.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 (viewPager?.adapter as? VideoAdapter)?.setCurrent(position)
+                syncShuffleButtonVisibility()
             }
         })
 
-        // 随机跳转按钮，仅跳下标，不改动列表
+        // 随机按钮点击：跳转随机视频，跳转后隐藏按钮
         btnShuffle.setOnClickListener {
             if (!::videoList.isInitialized || videoList.isEmpty()) return@setOnClickListener
             val randomPos = videoList.indices.random()
             viewPager?.setCurrentItem(randomPos, true)
+            btnShuffle.visibility = View.GONE
         }
+    }
+
+    // 同步随机按钮显隐：播放=隐藏，暂停=显示
+    private fun syncShuffleButtonVisibility() {
+        val adapter = viewPager?.adapter as? VideoAdapter ?: return
+        val currentPos = viewPager?.currentItem ?: 0
+        val isPlaying = adapter.isPlaying(currentPos)
+        btnShuffle.visibility = if (isPlaying) View.GONE else View.VISIBLE
     }
 
     private fun loadVideos(treeUri: Uri) {
@@ -142,9 +152,12 @@ class MainActivity : AppCompatActivity() {
                     pickBtn.visibility = View.GONE
                     viewPager?.visibility = View.VISIBLE
                     videoList = videos
-                    btnShuffle.visibility = View.VISIBLE
+                    // 加载完先同步一次状态
+                    syncShuffleButtonVisibility()
 
-                    val adapter = VideoAdapter(this@MainActivity, videoList, historyStore) { showCustomMenu() }
+                    val adapter = VideoAdapter(this@MainActivity, videoList, historyStore, {
+                        syncShuffleButtonVisibility()
+                    })
                     viewPager?.adapter = adapter
                     adapter.setCurrent(0)
                 }
@@ -193,6 +206,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "上下滑动", Toast.LENGTH_SHORT).show()
             }
             (vp.adapter as? VideoAdapter)?.setCurrent(vp.currentItem)
+            syncShuffleButtonVisibility()
         }
     }
 
