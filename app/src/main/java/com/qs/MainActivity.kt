@@ -11,6 +11,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -23,7 +24,10 @@ class MainActivity : AppCompatActivity() {
     private var viewPager: ViewPager2? = null
     private lateinit var emptyView: View
     private lateinit var pickBtn: Button
+    private lateinit var btnShuffle: TextView
     private var historyStore: HistoryStore? = null
+
+    private lateinit var videoList: MutableList<Uri>
 
     private val prefs by lazy { getSharedPreferences("app", MODE_PRIVATE) }
 
@@ -41,7 +45,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         val crashPrefs = getSharedPreferences("crash", MODE_PRIVATE)
         if (crashPrefs.contains(CrashHandler.KEY_CRASH)) {
             startActivity(Intent(this, CrashReportActivity::class.java))
@@ -70,6 +73,7 @@ class MainActivity : AppCompatActivity() {
         viewPager = findViewById(R.id.viewPager)
         emptyView = findViewById(R.id.emptyView)
         pickBtn = findViewById(R.id.pickBtn)
+        btnShuffle = findViewById(R.id.btnShuffle)
 
         try {
             historyStore = HistoryStore(this)
@@ -79,10 +83,10 @@ class MainActivity : AppCompatActivity() {
 
         viewPager?.orientation = ViewPager2.ORIENTATION_VERTICAL
         viewPager?.offscreenPageLimit = 1
-
         pickBtn.visibility = View.VISIBLE
         emptyView.visibility = View.VISIBLE
         viewPager?.visibility = View.GONE
+        btnShuffle.visibility = View.GONE
         pickBtn.setOnClickListener { pickFolder.launch(null) }
 
         val savedUri = prefs.getString("folder", null)
@@ -99,6 +103,13 @@ class MainActivity : AppCompatActivity() {
                 (viewPager?.adapter as? VideoAdapter)?.setCurrent(position)
             }
         })
+
+        // 随机跳转按钮，仅跳下标，不改动列表
+        btnShuffle.setOnClickListener {
+            if (!::videoList.isInitialized || videoList.isEmpty()) return@setOnClickListener
+            val randomPos = videoList.indices.random()
+            viewPager?.setCurrentItem(randomPos, true)
+        }
     }
 
     private fun loadVideos(treeUri: Uri) {
@@ -118,17 +129,22 @@ class MainActivity : AppCompatActivity() {
                     emptyView.visibility = View.VISIBLE
                     pickBtn.visibility = View.VISIBLE
                     viewPager?.visibility = View.GONE
+                    btnShuffle.visibility = View.GONE
                     return@runOnUiThread
                 }
                 if (videos.isEmpty()) {
                     emptyView.visibility = View.VISIBLE
                     pickBtn.visibility = View.VISIBLE
                     viewPager?.visibility = View.GONE
+                    btnShuffle.visibility = View.GONE
                 } else {
                     emptyView.visibility = View.GONE
                     pickBtn.visibility = View.GONE
                     viewPager?.visibility = View.VISIBLE
-                    val adapter = VideoAdapter(this@MainActivity, videos, historyStore) { showCustomMenu() }
+                    videoList = videos
+                    btnShuffle.visibility = View.VISIBLE
+
+                    val adapter = VideoAdapter(this@MainActivity, videoList, historyStore) { showCustomMenu() }
                     viewPager?.adapter = adapter
                     adapter.setCurrent(0)
                 }
@@ -141,7 +157,6 @@ class MainActivity : AppCompatActivity() {
             val dialog = Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
             val view = layoutInflater.inflate(R.layout.dialog_menu, null)
             dialog.setContentView(view)
-
             dialog.window?.let { window ->
                 window.setGravity(Gravity.BOTTOM)
                 window.setLayout(
@@ -161,6 +176,7 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
             view.findViewById<View>(R.id.btn_cancel).setOnClickListener { dialog.dismiss() }
+
             dialog.show()
         } catch (e: Throwable) {
             Toast.makeText(this, "菜单打开失败: ${e.message}", Toast.LENGTH_LONG).show()
