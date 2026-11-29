@@ -5,8 +5,10 @@ import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.RecyclerView
@@ -15,84 +17,107 @@ class VideoAdapter(
     private val context: Context,
     private val videos: List<Uri>,
     private val historyStore: HistoryStore?,
-    private val onPlayStateChange: (Boolean) -> Unit
+    private val onLongPress: () -> Unit,
+    private val onPlayStateChanged: (Boolean) -> Unit
 ) : RecyclerView.Adapter<VideoAdapter.VH>() {
 
+    private var player: ExoPlayer? = null
     private var currentPos = 0
+    private var playerListener: Player.Listener? = null
 
-    inner class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val playerView: PlayerView = itemView.findViewById(R.id.playerView)
-        var player: ExoPlayer? = null
-        private var playerListener: Player.Listener? = null
-
-        init {
-            // 点击画面切换播放暂停
-            playerView.setOnClickListener {
-                player?.let { p ->
-                    if (p.isPlaying) p.pause() else p.play()
-                }
-            }
-        }
-
-        fun bind(uri: Uri, isCurrent: Boolean) {
-            releasePlayer()
-            val exo = ExoPlayer.Builder(context).build()
-            player = exo
-            playerView.player = exo
-
-            val mediaItem = MediaItem.fromUri(uri)
-            exo.setMediaItem(mediaItem)
-            exo.prepare()
-
-            playerListener = object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    super.onIsPlayingChanged(isPlaying)
-                    onPlayStateChange(isPlaying)
-                }
-            }
-            exo.addListener(playerListener!!)
-
-            if (isCurrent) {
-                exo.play()
-            }
-        }
-
-        fun releasePlayer() {
-            playerListener?.let { l ->
-                player?.removeListener(l)
-            }
-            player?.release()
-            player = null
-            playerListener = null
-        }
+    inner class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val playerView: PlayerView = view.findViewById(R.id.playerView)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val view = LayoutInflater.from(context).inflate(R.layout.item_video, parent, false)
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_video, parent, false)
         return VH(view)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.bind(videos[position], position == currentPos)
-    }
+        val uri = videos[position]
+        holder.playerView.setShutterBackgroundColor(android.graphics.Color.BLACK)
 
-    override fun getItemCount(): Int = videos.size
+        if (position == currentPos) {
+            ensurePlayer()
+            holder.playerView.player = player
+            try {
+                player?.setMediaItem(MediaItem.fromUri(uri))
+                val saved = historyStore?.getPosition(uri.toString()) ?: 0L
+                if (saved > 0) player?.seekTo(saved)
+                player?.prepare()
+                player?.playWhenReady = true
+            } catch (e: Throwable) {
+                Toast.makeText(context, "播 放失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            if (holder.playerView.player != null) {
+                holder.playerView.player = null
+            }
+        }
 
-    fun setCurrent(pos: Int) {
-        currentPos = pos
-        notifyDataSetChanged()
-    }
-
-    fun saveCurrentPosition() {
-        // 暂时注释，避免编译报错，后续再核对HistoryStore真实方法名
-//        historyStore?.save(videos[currentPos])
-    }
-
-    fun releaseAll() {
+        holder.itemView.setOnClickListener {
+            player?.let { p -> if (p.isPlaying) p.pause() else p.play() }
+        }
+        holder.itemView.setOnLongClickListener {
+            onLongPress()
+            true
+        }
     }
 
     override fun onViewRecycled(holder: VH) {
         super.onViewRecycled(holder)
-        holder.releasePlayer()
+        holder.playerView.player = null
+    }
+
+    override fun getItemCount(): Int = videos.size
+
+    private fun ensurePlayer() {
+        if (player != null) return
+        val renderersFactory = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
+        player = ExoPlayer.Builder(context, renderersFactory)
+            .build()
+            .apply {
+                repeatMode = Player.REPEAT_MODE_ONE
+                playerListener = object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        onPlayStateChanged(isPlaying)
+                    }
+                }
+                addListener(playerListener!!)
+            }
+    }
+
+    fun setCurrent(position: Int) {
+        if (position == currentPos && player != null) return
+        val oldPos = currentPos
+        currentPos = position
+        try {
+            player?.let {
+                historyStore?.savePosition(videos[oldPos].toString(), it.currentPosition)
+            }
+        } catch (_: Throwable) {
+        }
+        notifyItemChanged(oldPos)
+        notifyItemChanged(position)
+    }
+
+    fun saveCurrentPosition() {
+        try {
+            player?.let {
+                historyStore?.savePosition(videos[currentPos].toString(), it.currentPosition)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun releaseAll() {
+        try {
+            playerListener?.let { player?.removeListener(it) }
+            player?.release()
+        } catch (_: Throwable) {
+        }
+        player = null
+        playerListener = null
     }
 }

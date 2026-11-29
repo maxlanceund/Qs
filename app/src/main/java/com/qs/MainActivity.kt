@@ -25,10 +25,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyView: View
     private lateinit var pickBtn: Button
     private lateinit var btnShuffle: TextView
-    private var historyStore: HistoryStore? = null
 
+    private var historyStore: HistoryStore? = null
     private lateinit var videoList: MutableList<Uri>
-    private var currentIsPlaying = false
 
     private val prefs by lazy { getSharedPreferences("app", MODE_PRIVATE) }
 
@@ -101,24 +100,15 @@ class MainActivity : AppCompatActivity() {
 
         viewPager?.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
-                // 切页默认先隐藏随机按钮，等播放器上报状态
-                btnShuffle.visibility = View.GONE
+                (viewPager?.adapter as? VideoAdapter)?.setCurrent(position)
             }
         })
 
-        // 随机按钮点击：跳转随机视频，跳转后隐藏按钮
         btnShuffle.setOnClickListener {
             if (!::videoList.isInitialized || videoList.isEmpty()) return@setOnClickListener
             val randomPos = videoList.indices.random()
             viewPager?.setCurrentItem(randomPos, true)
-            btnShuffle.visibility = View.GONE
         }
-    }
-
-    // 播放器状态回调入口
-    private fun onPlayStateChange(isPlaying: Boolean) {
-        currentIsPlaying = isPlaying
-        btnShuffle.visibility = if (isPlaying) View.GONE else View.VISIBLE
     }
 
     private fun loadVideos(treeUri: Uri) {
@@ -151,9 +141,16 @@ class MainActivity : AppCompatActivity() {
                     pickBtn.visibility = View.GONE
                     viewPager?.visibility = View.VISIBLE
                     videoList = videos
-                    currentIsPlaying = false
 
-                    val adapter = VideoAdapter(this@MainActivity, videoList, historyStore, ::onPlayStateChange)
+                    val adapter = VideoAdapter(
+                        this@MainActivity,
+                        videoList,
+                        historyStore,
+                        { showCustomMenu() },
+                        { isPlaying ->
+                            btnShuffle.visibility = if (isPlaying) View.GONE else View.VISIBLE
+                        }
+                    )
                     viewPager?.adapter = adapter
                     adapter.setCurrent(0)
                 }
@@ -202,7 +199,6 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "上下滑动", Toast.LENGTH_SHORT).show()
             }
             (vp.adapter as? VideoAdapter)?.setCurrent(vp.currentItem)
-            btnShuffle.visibility = View.GONE
         }
     }
 
