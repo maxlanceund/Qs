@@ -15,15 +15,15 @@ class VideoAdapter(
     private val context: Context,
     private val videos: List<Uri>,
     private val historyStore: HistoryStore?,
-    private val onPlayStateChange: () -> Unit
+    private val onPlayStateChange: (Boolean) -> Unit
 ) : RecyclerView.Adapter<VideoAdapter.VH>() {
 
     private var currentPos = 0
-    private var sharedPlayer: ExoPlayer? = null
 
     inner class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val playerView: PlayerView = itemView.findViewById(R.id.playerView)
         var player: ExoPlayer? = null
+        private var playerListener: Player.Listener? = null
 
         init {
             playerView.setOnClickListener {
@@ -43,12 +43,13 @@ class VideoAdapter(
             exo.setMediaItem(mediaItem)
             exo.prepare()
 
-            exo.addListener(object : Player.Listener {
+            playerListener = object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     super.onIsPlayingChanged(isPlaying)
-                    onPlayStateChange()
+                    onPlayStateChange(isPlaying)
                 }
-            })
+            }
+            exo.addListener(playerListener!!)
 
             if (isCurrent) {
                 exo.play()
@@ -56,9 +57,12 @@ class VideoAdapter(
         }
 
         fun releasePlayer() {
-            player?.removeAllListeners()
+            playerListener?.let { l ->
+                player?.removeListener(l)
+            }
             player?.release()
             player = null
+            playerListener = null
         }
     }
 
@@ -78,18 +82,13 @@ class VideoAdapter(
         notifyDataSetChanged()
     }
 
-    fun isPlaying(position: Int): Boolean {
-        val holder = findViewHolderForAdapterPosition(position) as? VH
-        return holder?.player?.isPlaying == true
-    }
-
     fun saveCurrentPosition() {
-        historyStore?.save(videos[currentPos])
+        historyStore?.saveLastUri(videos[currentPos])
     }
 
     fun releaseAll() {
         for (i in 0 until itemCount) {
-            val holder = findViewHolderForAdapterPosition(i) as? VH
+            val holder = findViewHolderForLayoutPosition(i) as? VH
             holder?.releasePlayer()
         }
     }

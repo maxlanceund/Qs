@@ -28,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private var historyStore: HistoryStore? = null
 
     private lateinit var videoList: MutableList<Uri>
+    private var currentIsPlaying = false
 
     private val prefs by lazy { getSharedPreferences("app", MODE_PRIVATE) }
 
@@ -100,8 +101,8 @@ class MainActivity : AppCompatActivity() {
 
         viewPager?.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
-                (viewPager?.adapter as? VideoAdapter)?.setCurrent(position)
-                syncShuffleButtonVisibility()
+                // 切页默认先隐藏随机按钮，等播放器上报状态
+                btnShuffle.visibility = View.GONE
             }
         })
 
@@ -114,11 +115,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 同步随机按钮显隐：播放=隐藏，暂停=显示
-    private fun syncShuffleButtonVisibility() {
-        val adapter = viewPager?.adapter as? VideoAdapter ?: return
-        val currentPos = viewPager?.currentItem ?: 0
-        val isPlaying = adapter.isPlaying(currentPos)
+    // 播放器状态回调入口
+    private fun onPlayStateChange(isPlaying: Boolean) {
+        currentIsPlaying = isPlaying
         btnShuffle.visibility = if (isPlaying) View.GONE else View.VISIBLE
     }
 
@@ -152,12 +151,9 @@ class MainActivity : AppCompatActivity() {
                     pickBtn.visibility = View.GONE
                     viewPager?.visibility = View.VISIBLE
                     videoList = videos
-                    // 加载完先同步一次状态
-                    syncShuffleButtonVisibility()
+                    currentIsPlaying = false
 
-                    val adapter = VideoAdapter(this@MainActivity, videoList, historyStore, {
-                        syncShuffleButtonVisibility()
-                    })
+                    val adapter = VideoAdapter(this@MainActivity, videoList, historyStore, ::onPlayStateChange)
                     viewPager?.adapter = adapter
                     adapter.setCurrent(0)
                 }
@@ -206,7 +202,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "上下滑动", Toast.LENGTH_SHORT).show()
             }
             (vp.adapter as? VideoAdapter)?.setCurrent(vp.currentItem)
-            syncShuffleButtonVisibility()
+            btnShuffle.visibility = View.GONE
         }
     }
 
