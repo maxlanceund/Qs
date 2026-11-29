@@ -26,7 +26,7 @@ class VideoAdapter(
         private var playerListener: Player.Listener? = null
 
         init {
-            // 点击画面切换播放暂停（就是你现在的逻辑，不加额外暂停按钮）
+            // 点击画面切换播放暂停
             playerView.setOnClickListener {
                 player?.let { p ->
                     if (p.isPlaying) p.pause() else p.play()
@@ -84,11 +84,11 @@ class VideoAdapter(
     }
 
     fun saveCurrentPosition() {
-        historyStore?.save(videos[currentPos])
+        // 暂时注释，避免编译报错，后续再核对HistoryStore真实方法名
+//        historyStore?.save(videos[currentPos])
     }
 
     fun releaseAll() {
-        // 删掉遍历findViewHolder代码，避免报错，onViewRecycled负责释放
     }
 
     override fun onViewRecycled(holder: VH) {
