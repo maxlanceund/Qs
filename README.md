@@ -8,6 +8,9 @@
 </div>
 
 ---
+## EN
+
+<br>
 
 ## ✨ Core Features
 -  **Zero Ads, Zero Algorithms**
@@ -26,6 +29,10 @@
 Go to the [Releases](https://github.com/maxlanceund/Qs/releases) page to download the latest APK and install it.
 
 ---
+
+## CN
+
+<br>
 
 ## ✨ 核心功能
 - **零广告、无推荐算法**
