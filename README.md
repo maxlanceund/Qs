@@ -27,14 +27,6 @@ Go to the [Releases](https://github.com/maxlanceund/Qs/releases) page to downloa
 
 ---
 
-<div align="center">
-  # Qs (QuietScroll)
-  **极简纯净、无广告的安卓本地竖屏短视频播放器**<br>
-  *没有推荐算法，只有纯粹的上下滑动。*
-</div>
-
----
-
 ## ✨ 核心功能
 - **零广告、无推荐算法**
   没有信息流推荐，没有广告，只播放你本地的视频。
