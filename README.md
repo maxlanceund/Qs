@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/maxlanceund/Qs/main/logo-final.png" width="150" alt="Qs Logo">
+  <img src="https://raw.githubusercontent.com/maxlanceund/Qs/main/qs_final_logo.png" width="150" alt="Qs Logo">
   
   # Qs (QuietScroll)
   
   **A minimalist, pure, ad-free local Android player designed for vertical short videos.**<br>
-  *No algorithms. Just pure swiping.*
+  *No algorithms. Just pure vertical swiping.*
 </div>
 
 ---
@@ -15,7 +15,7 @@
   No feed recommendations, no ads. Just your local videos.
 
 -  **Minimalist Interaction**
-  Swipe up/down or left/right to switch screens instantly.
+  Swipe up/down to switch videos instantly.
 
 -  **Resume Playback**
   Automatically remembers your progress for a seamless resume.
